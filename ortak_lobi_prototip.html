@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ortak Lobi — İlk Prototip</title>
+<style>
+:root{--bg:#10131d;--panel:#1b2030;--line:#30384e;--text:#f4f6ff;--muted:#aab3ca;--accent:#8b7cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#30305a,#10131d 55%);color:var(--text);font-family:system-ui,Segoe UI,sans-serif;min-height:100vh;display:grid;place-items:center;padding:18px}
+main{width:min(960px,100%)}h1{margin:0;font-size:clamp(28px,5vw,42px)}.sub{color:var(--muted);margin:6px 0 22px}
+.panel{background:#1b2030eF;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 18px 55px #0006}
+.hidden{display:none!important}.device-grid,.character-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+button{font:inherit;color:var(--text);border:1px solid #414b68;background:#292f45;border-radius:14px;padding:13px 16px;cursor:pointer;font-weight:700}
+button:hover{border-color:#a59bff;background:#343b58}button:active{transform:scale(.98)}
+.choice{min-height:125px;display:grid;place-items:center;gap:7px;font-size:18px}.emoji{font-size:42px}
+input{width:100%;background:#111625;color:white;border:1px solid #46506d;border-radius:12px;padding:14px;font-size:18px;outline:none;text-transform:uppercase}
+input:focus{border-color:#a59bff}.row{display:flex;gap:10px;margin-top:12px}.row button{white-space:nowrap}.hint{color:var(--muted);font-size:13px;margin-top:10px}
+#arena{height:min(70vh,600px);min-height:380px;background:linear-gradient(#252c49,#202943 65%,#303c3d 65%);border:1px solid #414b68;border-radius:18px;position:relative;overflow:hidden;margin-top:16px}
+#arena:before{content:"";position:absolute;left:0;right:0;bottom:0;height:35%;background:repeating-linear-gradient(90deg,#53645a 0 55px,#4b5c53 55px 110px);opacity:.7}
+#floor{position:absolute;bottom:34%;left:0;right:0;height:5px;background:#a2b3a0}
+#player{position:absolute;bottom:calc(34% + 5px);left:50%;transform:translateX(-50%);width:72px;height:72px;display:grid;place-items:center;transition:filter .15s}
+.ball{width:62px;height:62px;border-radius:50%;background:linear-gradient(145deg,#d5d5d5,#777);box-shadow:inset -9px -10px 15px #3338,0 8px 15px #0005}
+.tv{width:78px;height:62px;background:#272c38;border:7px solid #515969;border-radius:8px;position:relative;box-shadow:0 7px 12px #0006}
+.tv:after{content:"";position:absolute;inset:5px;background:linear-gradient(135deg,#7b8ba4,#263c57);border-radius:2px}
+.hat{position:absolute;z-index:2;top:-29px;left:17px;width:44px;height:28px;background:linear-gradient(90deg,#ef4e68 0 33%,#f4c84d 33% 66%,#65c9a4 66%);clip-path:polygon(0 100%,18% 0,48% 38%,70% 0,100% 100%)}
+.hat:after{content:"";position:absolute;bottom:0;left:-4px;width:52px;height:6px;background:#f1d36b;clip-path:none}
+#player.crouch{height:42px}#player.flying{filter:drop-shadow(0 0 12px #8de8ff)}
+.status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin-top:12px}
+.controls{display:flex;justify-content:space-between;gap:18px;margin-top:14px;align-items:center}.move,.actions{display:flex;gap:8px}.controls button{min-width:54px;touch-action:none}
+kbd{background:#101625;border:1px solid #4a5572;border-radius:6px;padding:2px 7px;color:white}
+#message{color:#ffd98c;min-height:22px;margin-top:10px;font-size:14px}
+@media(max-width:600px){body{padding:10px}.panel{padding:15px}.controls{align-items:stretch;flex-direction:column}.move,.actions{justify-content:center}.controls button{flex:1}.device-grid,.character-grid{gap:9px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>🌐 Ortak Lobi</h1>
+  <p class="sub">BETA ve KIAN ile ilk oynanabilir prototip</p>
+
+  <section id="deviceScreen" class="panel">
+    <h2>Hangi cihazdan oynuyorsun?</h2>
+    <div class="device-grid">
+      <button class="choice" id="pc"><span class="emoji">🖥️</span>PC</button>
+      <button class="choice" id="mobile"><span class="emoji">📱</span>Mobil</button>
+    </div>
+  </section>
+
+  <section id="joinScreen" class="panel hidden">
+    <h2>Karakter kodunu yaz</h2>
+    <p class="sub">BETA veya KIAN yazıp oyuna katıl.</p>
+    <div class="row"><input id="code" maxlength="12" placeholder="Örn. BETA" autocomplete="off"><button id="join">Oyuna gir</button></div>
+    <div id="message"></div>
+  </section>
+
+  <section id="gameScreen" class="panel hidden">
+    <div class="status"><span id="who">Karakter: BETA</span><span id="deviceLabel">PC kontrolleri</span></div>
+    <div id="arena" aria-label="Oyun alanı">
+      <div id="floor"></div>
+      <div id="player"><div id="avatar" class="ball"></div></div>
+    </div>
+    <div class="controls">
+      <div class="move">
+        <button data-key="a">◀ A</button><button data-key="d">D ▶</button>
+      </div>
+      <div class="actions">
+        <button data-key="w">⬆ Zıpla</button><button data-key="s">⬇ Eğil</button><button data-key="e" id="flyButton" class="hidden">✨ Havalan</button>
+      </div>
+    </div>
+    <div class="hint" id="controlHint">A: sola · D: sağa · W: zıpla · S: eğil</div>
+    <div id="messageGame" class="hint">İpucu: Klavyeyi kullanabilir veya ekrandaki butonlara basabilirsin.</div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let device='',character='',x=50,y=0,vy=0,keys={},crouching=false,flying=false,raf=0;
+$('pc').onclick=()=>chooseDevice('PC');
+$('mobile').onclick=()=>chooseDevice('Mobil');
+function chooseDevice(d){device=d;$('deviceScreen').classList.add('hidden');$('joinScreen').classList.remove('hidden');}
+$('join').onclick=joinGame;
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
+function joinGame(){
+ const c=$('code').value.trim().toUpperCase();
+ if(!['BETA','KIAN'].includes(c)){$('message').textContent='Bu prototipte yalnızca BETA ve KIAN var.';return}
+ character=c;$('joinScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');
+ $('who').textContent='Karakter: '+character;$('deviceLabel').textContent=device+' kontrolleri';
+ $('avatar').className=character==='BETA'?'ball':'tv';
+ if(character==='KIAN'){$('avatar').innerHTML='<span class="hat"></span>';$('flyButton').classList.remove('hidden');$('controlHint').textContent='A: sola · D: sağa · W: zıpla · S: eğil · E: havalan'}
+ else{$('avatar').innerHTML='';$('controlHint').textContent='A: sola · D: sağa · W: zıpla · S: eğil'}
+ $('messageGame').textContent='Karakterin hazır! Hareket etmek için tuşları kullan.';
+ startLoop();
+}
+function press(k,on){keys[k]=on;if(k==='s')crouching=on;if(k==='e'&&character==='KIAN')flying=on;}
+document.addEventListener('keydown',e=>{
+ const tag=(e.target&&e.target.tagName||'').toLowerCase();
+ if(tag==='input'||tag==='textarea'||e.target.isContentEditable)return;
+ const k=e.key.toLowerCase();
+ if(['a','d','w','s','e',' '].includes(k)){
+  e.preventDefault();
+  if(!keys[k]){press(k,true);if(k==='w'&&y===0)vy=10}
+ }
+});
+document.addEventListener('keyup',e=>{
+ const tag=(e.target&&e.target.tagName||'').toLowerCase();
+ if(tag==='input'||tag==='textarea'||e.target.isContentEditable)return;
+ const k=e.key.toLowerCase();
+ if(keys[k])press(k,false)
+});
+document.querySelectorAll('[data-key]').forEach(b=>{
+ const k=b.dataset.key;
+ const down=e=>{e.preventDefault();if(!keys[k]){press(k,true);if(k==='w'&&y===0)vy=10}};
+ const up=e=>{e.preventDefault();press(k,false)};
+ b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);
+});
+function startLoop(){cancelAnimationFrame(raf);function tick(){
+ if(keys.a)x-=.45;if(keys.d)x+=.45;x=Math.max(4,Math.min(96,x));
+ if(flying&&character==='KIAN'){y=Math.min(190,y+2.2);vy=0}else{y+=vy;vy-=.48;if(y<0){y=0;vy=0}}
+ $('player').style.left=x+'%';$('player').style.bottom=`calc(34% + 5px + ${y}px)`;
+ $('player').classList.toggle('crouch',crouching&&y===0);$('player').classList.toggle('flying',flying&&character==='KIAN');
+ raf=requestAnimationFrame(tick)}tick();}
+</script>
+</body>
+</html>
